@@ -1,0 +1,75 @@
+#include <Servo.h>
+
+Servo servos[6];
+int servoPins[6] = {2,3,4,5,6,7};
+int fsrPins[6] = {A0,A1,A2,A3,A4,A5};
+int threshold = 10;
+
+int count[6] = {0,0,0,0,0,0};
+bool pressed[6] = {false,false,false,false,false,false};
+int pos[6] = {80,80,80,80,80,80};
+
+void slowMove(int index, int targetAngle, int speedDelay) {
+  int current = pos[index];
+
+  if (current < targetAngle) {
+    for (int i = current; i <= targetAngle; i++) {
+      servos[index].write(i);
+      delay(speedDelay);
+    }
+  } else {
+    for (int i = current; i >= targetAngle; i--) {
+      servos[index].write(i);
+      delay(speedDelay);
+    }
+  }
+
+  pos[index] = targetAngle;
+}
+
+void setup() {
+  for (int i=0;i<6;i++) {
+    servos[i].attach(servoPins[i]);
+    servos[i].write(pos[i]);
+    delay(200);
+  }
+  Serial.begin(9600);
+}
+
+void loop() {
+  /*for (int i=0;i<6;i++) {
+    int fsrValue = analogRead(fsrPins[i]);
+
+    if (fsrValue > threshold+100 && !pressed[i]) {
+      count[i]++;
+      pressed[i] = true;
+
+      int target = (count[i] % 2 == 1) ? 100 : 80;
+
+      // 속도 10ms delay
+      slowMove(i, target, 10);
+    }
+
+    if (fsrValue < threshold+100) {
+      pressed[i] = false;
+    }
+  }*/
+    for (int i=0;i<6;i++) {
+    int fsrValue = analogRead(fsrPins[i]);
+
+    if (fsrValue > threshold && !pressed[i]) {
+      count[i]++;
+      pressed[i] = true;
+
+      int target = (count[i] % 2 == 1) ? 100 : 80;
+
+      // 속도 10ms delay
+      slowMove(i, target, 10);
+    }
+
+    if (fsrValue < threshold) {
+      pressed[i] = false;
+    }
+  }
+  
+}
