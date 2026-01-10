@@ -1,75 +1,78 @@
 #include <Servo.h>
 
-Servo servos[6];
-int servoPins[6] = {2,3,4,5,6,7};
-int fsrPins[6] = {A0,A1,A2,A3,A4,A5};
-int threshold = 10;
+const int NUM_FINGERS = 6; 
 
-int count[6] = {0,0,0,0,0,0};
-bool pressed[6] = {false,false,false,false,false,false};
-int pos[6] = {80,80,80,80,80,80};
+Servo servos[NUM_FINGERS];
+int servoPins[NUM_FINGERS] = {2, 3, 4, 5, 6, 7}; 
+int fsrPins[NUM_FINGERS] = {A0, A1, A2, A3, A4, A5}; 
 
-void slowMove(int index, int targetAngle, int speedDelay) {
-  int current = pos[index];
+// 민감도(임계값) 개별 설정
+// 따라 움직이는 문제를 해결하기 위해 각 센서의 기준을 따로 잡음
+// {0번, 1번, 2번, 3번, 4번, 5번} 순서입니다.
 
-  if (current < targetAngle) {
-    for (int i = current; i <= targetAngle; i++) {
-      servos[index].write(i);
-      delay(speedDelay);
-    }
-  } else {
-    for (int i = current; i >= targetAngle; i--) {
-      servos[index].write(i);
-      delay(speedDelay);
-    }
-  }
+// 켜는 기준 (값이 클수록 둔감함)
+int thresholdOn[NUM_FINGERS] = {600, 600, 600, 600, 600, 850}; 
 
-  pos[index] = targetAngle;
-}
+// 꺼지는 기준 (손을 뗐다고 인식하는 값)
+int thresholdOff[NUM_FINGERS] = {400, 400, 400, 400, 400, 600};
+
+
+// 각도 개별 설정
+// 평소 대기 위치 (각각 다르게 설정 가능)
+int angleRest[NUM_FINGERS] =   {95,  100,  100,  100,  95,  90};
+
+// 줄을 튕길 때 위치 (각각 다르게 설정 가능)
+int angleStroke[NUM_FINGERS] = {110, 120, 120, 115, 115, 110};
+
+// 상태 변수
+bool servoState[NUM_FINGERS]; 
+bool isPressing[NUM_FINGERS]; 
 
 void setup() {
-  for (int i=0;i<6;i++) {
-    servos[i].attach(servoPins[i]);
-    servos[i].write(pos[i]);
-    delay(200);
-  }
   Serial.begin(9600);
+
+  for (int i = 0; i < NUM_FINGERS; i++) {
+    servos[i].attach(servoPins[i]);
+    servos[i].write(angleRest[i]); // 초기화: 대기 위치
+    
+    servoState[i] = false; 
+    isPressing[i] = false; 
+    
+    delay(100);
+  }
+  Serial.println("Guitar Robot: Individual Threshold Mode.");
 }
 
 void loop() {
-  /*for (int i=0;i<6;i++) {
+  for (int i = 0; i < NUM_FINGERS; i++) {
     int fsrValue = analogRead(fsrPins[i]);
 
-    if (fsrValue > threshold+100 && !pressed[i]) {
-      count[i]++;
-      pressed[i] = true;
+    // 각 손가락에 맞는 임계값(thresholdOn[i])을 사용
+    if (fsrValue > thresholdOn[i]) {
+      
+      if (isPressing[i] == false) {
+        isPressing[i] = true; 
 
-      int target = (count[i] % 2 == 1) ? 100 : 80;
-
-      // 속도 10ms delay
-      slowMove(i, target, 10);
+        // 토글 동작 (이동 후 멈춤)
+        if (servoState[i] == false) {
+          servos[i].write(angleStroke[i]);
+          servoState[i] = true;
+          Serial.print("Finger "); Serial.print(i); Serial.println(" -> STROKE");
+        } 
+        else {
+          servos[i].write(angleRest[i]);
+          servoState[i] = false;
+          Serial.print("Finger "); Serial.print(i); Serial.println(" -> REST");
+        }
+        
+        delay(200); 
+      }
     }
 
-    if (fsrValue < threshold+100) {
-      pressed[i] = false;
-    }
-  }*/
-    for (int i=0;i<6;i++) {
-    int fsrValue = analogRead(fsrPins[i]);
-
-    if (fsrValue > threshold && !pressed[i]) {
-      count[i]++;
-      pressed[i] = true;
-
-      int target = (count[i] % 2 == 1) ? 100 : 80;
-
-      // 속도 10ms delay
-      slowMove(i, target, 10);
-    }
-
-    if (fsrValue < threshold) {
-      pressed[i] = false;
+    // 꺼지는 임계값(thresholdOff[i])도 개별 적용
+    else if (fsrValue < thresholdOff[i]) {
+      isPressing[i] = false; 
     }
   }
-  
+  delay(10);
 }
